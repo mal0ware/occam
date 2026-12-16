@@ -116,6 +116,19 @@ After costs an optimizer has a higher Sharpe ratio than 1/N in 13 of 24 cells in
 
 With 60 months of estimation instead of 120, the bootstrap finds 6 optimizers significantly above 1/N and 3 below in the paper's sample (July 1968 to November 2004), and 1 above and 5 below after 2004. The paper's test gives 7 and 4, then 1 and 5. The pattern is the same as with 120 months. The shorter window hurts `mv` most: it is significantly below 1/N on two datasets in the paper's sample, against one with 120 months. `erc` has a certainty-equivalent return significantly above 1/N on FF-1-factor in the paper's sample, the only such cell for an optimizer in any of the four runs. Tables are in `results/tables_paper_m60.md` and `results/tables_after_m60.md`. The paper's own 60-month figures are in an appendix that was not available, so there is no comparison.
 
+## Robustness check: a seventh optimizer (2026-12-16)
+
+Minimum variance on the Ledoit-Wolf covariance is already one of the six (`lw-min`). The seventh rule, `lw-min-c`, adds the no-short-sales constraint of `min-c` to it, so it combines the two changes that each helped minimum variance in the paper's sample. It lives in `src/occam/shrunk.py`, outside the published rule list, and `scripts/robustness.py` runs it on the same four files (it checks their SHA-256 against `results/data_vintage.json`), 120-month window, 4,999 bootstrap draws. Output: `results/robustness/lw_min_c.md`.
+
+Monthly Sharpe ratio, with the paper's test and the bootstrap p-values against 1/N:
+
+| sample | Industry | MKT/SMB/HML | FF-1-factor | FF-4-factor |
+|---|---|---|---|---|
+| 1973 to 2004 | 0.1486 (0.64, 0.66) | 0.2598 (0.40, 0.46) | 0.1630 (0.92, 0.92) | 0.3679 (0.00, 0.00) |
+| 2004 to 2026 | 0.2050 (0.58, 0.52) | 0.0079 (0.00, 0.00) | 0.1789 (0.13, 0.23) | 0.0503 (0.07, 0.08) |
+
+With it the bootstrap count goes from 6 above and 1 below out of 24 to 7 above and 1 below out of 28 in the paper's sample, and from 1 above and 5 below to 1 above and 6 below afterwards. Under Holm's correction it is 4 and 0, then 0 and 6. The new rule repeats the old pattern: its one win is on FF-4-factor before 2004 and its one loss is on MKT/SMB/HML after. It adds a near-copy of `min-c` and `lw-min` to the count, not independent evidence. The script reproduces the published 24-comparison counts exactly before adding the four new cells.
+
 ## How far to trust "significant"
 
 The paper's test assumes monthly returns are independent and normal. `results/test_size.md` checks all three tests on simulated pairs of series whose true Sharpe ratios are equal, 377 months long, 500 pairs for each process. A sound test at 5% should reject about 5% of the time, give or take 1% with 500 pairs.

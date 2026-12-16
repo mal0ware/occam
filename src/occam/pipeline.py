@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from zlib import crc32
@@ -81,8 +82,12 @@ def evaluate(
     sample: Sample,
     rules: tuple[str, ...],
     draws: int = robust.DRAWS,
+    rule_table: Mapping[str, bt.Rule] | None = None,
 ) -> list[Cell]:
     """Run every rule on one dataset and measure it against equal weight.
+
+    ``rule_table`` maps rule names to rules and defaults to ``backtest.RULES``; the
+    robustness script uses it to run a rule that is not in the published tables.
 
     The first cell is ``mv-is``, the mean-variance portfolio estimated on the whole sample
     (eq. 13). It has no turnover and is not tested.
@@ -96,8 +101,9 @@ def evaluate(
         raise ValueError(f"{dataset.key}: missing returns inside {sample.key}")
     first, last = int(data.months[window]), int(data.months[-1])
     n_oos = data.returns.shape[0] - window
+    table = bt.RULES if rule_table is None else rule_table
     runs = {
-        name: bt.rolling_backtest(data.returns, window, bt.RULES[name], data.market_index)
+        name: bt.rolling_backtest(data.returns, window, table[name], data.market_index)
         for name in rules
     }
     bench = runs["ew"]
