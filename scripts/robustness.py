@@ -32,6 +32,23 @@ def check_vintage(data_dir: Path) -> None:
             raise SystemExit(f"{name} differs from the file the published tables used")
 
 
+def check_published(sample: pipeline.Sample, six: list[list[str]]) -> None:
+    """Stop unless the six-rule counts equal those in the published ``results/summary.md``."""
+    text = (ROOT / "results" / "summary.md").read_text(encoding="utf-8")
+    header = f"## {sample.title}:"
+    section = text[text.index(header) :].split("\n## ", 1)[0]
+    published = {}
+    for line in section.splitlines():
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) == 3 and cells[1].isdigit():
+            published[cells[0]] = cells[1:]
+    for name, above, below in six:
+        if published.get(name) != [above, below]:
+            raise SystemExit(
+                f"{sample.title}, {name}: {above}/{below} here, published {published.get(name)}"
+            )
+
+
 def counts(cells: list[pipeline.Cell], rules: tuple[str, ...]) -> list[list[str]]:
     mine = [c for c in cells if c.rule in rules]
     rows = []
@@ -88,7 +105,9 @@ def main() -> int:
             "| test | six rules, 24: above | below | seven rules, 28: above | below |",
             "|---|---|---|---|---|",
         ]
-        for old, new in zip(counts(cells, pipeline.OPTIMIZERS), counts(cells, seven), strict=True):
+        six = counts(cells, pipeline.OPTIMIZERS)
+        check_published(sample, six)
+        for old, new in zip(six, counts(cells, seven), strict=True):
             lines.append(f"| {old[0]} | {old[1]} | {old[2]} | {new[1]} | {new[2]} |")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
